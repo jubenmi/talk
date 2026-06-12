@@ -1,0 +1,10 @@
+{
+  "name": "@jubenmi/talk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./api": "./api/index.js",
+    "./miniprogram": "./miniprogram/index.js"
+  }
+}
