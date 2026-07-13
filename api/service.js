@@ -274,43 +274,51 @@ export async function listSessionMessages(user, sessionId) {
   });
 }
 
-export async function createSessionMessage(user, sessionId, body) {
-  return withTransaction(async (connection) => {
-    const session = await requireSessionParticipant(connection, sessionId, user);
-    if (session.status === "cancelled") {
-      throw badRequest("Cancelled session cannot receive messages");
-    }
+export async function createSessionMessageWithConnection(connection, user, sessionId, body) {
+  const session = await requireSessionParticipant(connection, sessionId, user);
+  if (session.status === "cancelled") {
+    throw badRequest("Cancelled session cannot receive messages");
+  }
 
-    const [result] = await connection.query(
-      `
-        INSERT INTO session_messages (room_id, sender_user_id, message_type, content)
-        VALUES (?, ?, 'normal', ?)
-      `,
-      [
-        (await ensureSessionChatRoom(connection, sessionId)).id,
-        user.user.id,
-        messageContent(body.content)
-      ]
-    );
-    return selectMessageById(connection, result.insertId);
-  });
+  const [result] = await connection.query(
+    `
+      INSERT INTO session_messages (room_id, sender_user_id, message_type, content)
+      VALUES (?, ?, 'normal', ?)
+    `,
+    [
+      (await ensureSessionChatRoom(connection, sessionId)).id,
+      user.user.id,
+      messageContent(body.content)
+    ]
+  );
+  return selectMessageById(connection, result.insertId);
+}
+
+export async function createSessionMessage(user, sessionId, body) {
+  return withTransaction((connection) =>
+    createSessionMessageWithConnection(connection, user, sessionId, body)
+  );
+}
+
+export async function updateSessionPinnedMessageWithConnection(connection, user, sessionId, body) {
+  const session = await requireSessionOwner(connection, sessionId, user);
+  const pinnedMessageText =
+    body.pinnedMessageText === undefined ? body.content : body.pinnedMessageText;
+  const room = await ensureSessionChatRoom(connection, sessionId);
+  const pinnedMessage = await upsertPinnedMessage(
+    connection,
+    session,
+    room,
+    pinnedMessageContent(pinnedMessageText, session)
+  );
+  return {
+    room: await ensureSessionChatRoom(connection, sessionId),
+    pinnedMessage
+  };
 }
 
 export async function updateSessionPinnedMessage(user, sessionId, body) {
-  return withTransaction(async (connection) => {
-    const session = await requireSessionOwner(connection, sessionId, user);
-    const pinnedMessageText =
-      body.pinnedMessageText === undefined ? body.content : body.pinnedMessageText;
-    const room = await ensureSessionChatRoom(connection, sessionId);
-    const pinnedMessage = await upsertPinnedMessage(
-      connection,
-      session,
-      room,
-      pinnedMessageContent(pinnedMessageText, session)
-    );
-    return {
-      room: await ensureSessionChatRoom(connection, sessionId),
-      pinnedMessage
-    };
-  });
+  return withTransaction((connection) =>
+    updateSessionPinnedMessageWithConnection(connection, user, sessionId, body)
+  );
 }

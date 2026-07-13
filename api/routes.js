@@ -6,7 +6,23 @@ import {
 } from "./service.js";
 
 export async function routeSessionPseudoChat(context) {
-  const { body, getAuthUser, idMatch, jsonResponse, request, response, url } = context;
+  const {
+    body,
+    getAuthUser,
+    idMatch,
+    jsonResponse,
+    moderateCoveredText,
+    request,
+    response,
+    url
+  } = context;
+
+  async function moderateTalkText(input) {
+    if (typeof moderateCoveredText !== "function") {
+      throw new TypeError("D45 text moderation boundary must be configured");
+    }
+    return moderateCoveredText(input);
+  }
 
   const sessionChatId = idMatch(url.pathname, /^\/api\/sessions\/(\d+)\/chat$/);
   if (request.method === "GET" && sessionChatId) {
@@ -24,9 +40,17 @@ export async function routeSessionPseudoChat(context) {
   );
   if (request.method === "PATCH" && sessionChatPinId) {
     const user = await getAuthUser(request);
+    const moderated = await moderateTalkText({
+      request,
+      user,
+      action: "update_session_pinned_message",
+      subjectId: String(sessionChatPinId),
+      body,
+      context: { sessionId: Number(sessionChatPinId) }
+    });
     jsonResponse(response, 200, {
       ok: true,
-      data: await updateSessionPinnedMessage(user, sessionChatPinId, body)
+      data: moderated ?? await updateSessionPinnedMessage(user, sessionChatPinId, body)
     });
     return true;
   }
@@ -45,9 +69,17 @@ export async function routeSessionPseudoChat(context) {
   }
   if (request.method === "POST" && sessionMessagesId) {
     const user = await getAuthUser(request);
+    const moderated = await moderateTalkText({
+      request,
+      user,
+      action: "create_session_message",
+      subjectId: String(sessionMessagesId),
+      body,
+      context: { sessionId: Number(sessionMessagesId) }
+    });
     jsonResponse(response, 201, {
       ok: true,
-      data: await createSessionMessage(user, sessionMessagesId, body)
+      data: moderated ?? await createSessionMessage(user, sessionMessagesId, body)
     });
     return true;
   }

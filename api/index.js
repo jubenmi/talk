@@ -4,6 +4,11 @@ import {
   ensureDefaultPinnedMessage
 } from "./service.js";
 
+export {
+  createSessionMessageWithConnection,
+  updateSessionPinnedMessageWithConnection
+} from "./service.js";
+
 export const sessionPseudoChatExtension = {
   id: "session-pseudo-chat",
   route: routeSessionPseudoChat,
