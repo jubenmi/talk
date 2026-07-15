@@ -8,10 +8,14 @@ import {
 export async function routeSessionPseudoChat(context) {
   const {
     body,
+    authorPrivateResponseHeaders,
+    authorTextReader,
     getAuthUser,
     idMatch,
     jsonResponse,
     moderateCoveredText,
+    moderatedTextHeaders,
+    moderatedTextHttpStatus,
     request,
     response,
     url
@@ -27,10 +31,11 @@ export async function routeSessionPseudoChat(context) {
   const sessionChatId = idMatch(url.pathname, /^\/api\/sessions\/(\d+)\/chat$/);
   if (request.method === "GET" && sessionChatId) {
     const user = await getAuthUser(request);
+    const chat = await getSessionChat(user, sessionChatId, { authorTextReader });
     jsonResponse(response, 200, {
       ok: true,
-      data: await getSessionChat(user, sessionChatId)
-    });
+      data: chat
+    }, authorPrivateResponseHeaders(chat));
     return true;
   }
 
@@ -48,10 +53,10 @@ export async function routeSessionPseudoChat(context) {
       body,
       context: { sessionId: Number(sessionChatPinId) }
     });
-    jsonResponse(response, 200, {
+    jsonResponse(response, moderatedTextHttpStatus(moderated, 200), {
       ok: true,
       data: moderated ?? await updateSessionPinnedMessage(user, sessionChatPinId, body)
-    });
+    }, moderatedTextHeaders(moderated));
     return true;
   }
 
@@ -61,10 +66,11 @@ export async function routeSessionPseudoChat(context) {
   );
   if (request.method === "GET" && sessionMessagesId) {
     const user = await getAuthUser(request);
+    const messages = await listSessionMessages(user, sessionMessagesId, { authorTextReader });
     jsonResponse(response, 200, {
       ok: true,
-      data: await listSessionMessages(user, sessionMessagesId)
-    });
+      data: messages
+    }, authorPrivateResponseHeaders(messages));
     return true;
   }
   if (request.method === "POST" && sessionMessagesId) {
@@ -77,10 +83,10 @@ export async function routeSessionPseudoChat(context) {
       body,
       context: { sessionId: Number(sessionMessagesId) }
     });
-    jsonResponse(response, 201, {
+    jsonResponse(response, moderatedTextHttpStatus(moderated, 201), {
       ok: true,
       data: moderated ?? await createSessionMessage(user, sessionMessagesId, body)
-    });
+    }, moderatedTextHeaders(moderated));
     return true;
   }
 

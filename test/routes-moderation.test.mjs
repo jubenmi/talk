@@ -8,10 +8,14 @@ function routeContext({ method, pathname, moderateCoveredText }) {
   return {
     context: {
       body: { content: "safe text" },
+      authorPrivateResponseHeaders: () => ({ "cache-control": "private, no-store" }),
+      authorTextReader: null,
       getAuthUser: async () => ({ user: { id: 7 } }),
       idMatch: (value, expression) => Number(value.match(expression)?.[1] || 0),
       jsonResponse: (_response, statusCode, payload) => responses.push({ statusCode, payload }),
       moderateCoveredText,
+      moderatedTextHeaders: () => ({}),
+      moderatedTextHttpStatus: (_result, publicStatus) => publicStatus,
       request: { method },
       response: {},
       url: new URL(`https://example.test${pathname}`)

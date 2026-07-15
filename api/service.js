@@ -4,6 +4,7 @@ import {
   requireSessionOwner,
   requireSessionParticipant
 } from "../../../apps/api/src/modules/core/session-access.js";
+import { mergeAuthorChatView } from "../../../apps/api/src/modules/content-moderation/author-social-read.js";
 
 const MESSAGE_TEXT_RISK_WORDS = [
   "红包",
@@ -252,25 +253,53 @@ export async function ensureDefaultPinnedMessage(
   );
 }
 
-export async function getSessionChat(user, sessionId) {
+export async function getSessionChat(user, sessionId, options = {}) {
   return withDatabaseConnection(async (connection) => {
     await requireSessionParticipant(connection, sessionId, user);
     const room = await ensureSessionChatRoom(connection, sessionId);
     const pinnedMessage = await getRoomPinnedMessage(connection, room);
     const messages = await listRoomMessages(connection, room.id);
-    return {
+    const chat = {
       room,
       pinnedMessage,
       messages
     };
+    const authorTextReader = options.authorTextReader;
+    if (typeof authorTextReader?.find !== "function") return chat;
+    const messageProjection = await authorTextReader.find(connection, {
+      userId: user.user.id,
+      action: "create_session_message",
+      targetSubjectId: String(sessionId)
+    });
+    const pinProjection = await authorTextReader.find(connection, {
+      userId: user.user.id,
+      action: "update_session_pinned_message",
+      targetSubjectId: String(sessionId)
+    });
+    return mergeAuthorChatView(chat, {
+      userId: user.user.id,
+      messageProjection,
+      pinProjection
+    });
   });
 }
 
-export async function listSessionMessages(user, sessionId) {
+export async function listSessionMessages(user, sessionId, options = {}) {
   return withDatabaseConnection(async (connection) => {
     await requireSessionParticipant(connection, sessionId, user);
     const room = await ensureSessionChatRoom(connection, sessionId);
-    return listRoomMessages(connection, room.id);
+    const messages = await listRoomMessages(connection, room.id);
+    const authorTextReader = options.authorTextReader;
+    if (typeof authorTextReader?.find !== "function") return messages;
+    const messageProjection = await authorTextReader.find(connection, {
+      userId: user.user.id,
+      action: "create_session_message",
+      targetSubjectId: String(sessionId)
+    });
+    return mergeAuthorChatView({ messages }, {
+      userId: user.user.id,
+      messageProjection
+    }).messages;
   });
 }
 
