@@ -224,6 +224,24 @@ export default {
   margin-top: 22rpx;
 }
 
+.actions .button {
+  border: 1rpx solid #1a5d4d;
+  background: #1f6f5b;
+  color: #ffffff;
+}
+
+.actions .button.secondary {
+  border-color: rgba(31, 111, 91, 0.34);
+  background: #eef7f4;
+  color: #1f6f5b;
+}
+
+.actions .button[disabled] {
+  border-color: #aeb8b1;
+  background: #aeb8b1;
+  color: #ffffff;
+}
+
 .pinned-manager.embedded .actions {
   margin-top: 18rpx;
 }
