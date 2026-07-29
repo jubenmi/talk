@@ -9,5 +9,8 @@
   "exports": {
     "./api": "./api/index.js",
     "./miniprogram": "./miniprogram/index.js"
+  },
+  "peerDependencies": {
+    "@pinche/shared": "*"
   }
 }

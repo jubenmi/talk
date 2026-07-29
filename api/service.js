@@ -5,6 +5,7 @@ import {
   requireSessionParticipant
 } from "../../../apps/api/src/modules/core/session-access.js";
 import { mergeAuthorChatView } from "../../../apps/api/src/modules/content-moderation/author-social-read.js";
+import { defaultPinnedMessageForSession } from "./business-time.js";
 
 const MESSAGE_TEXT_RISK_WORDS = [
   "红包",
@@ -48,22 +49,6 @@ function messageContent(value) {
   }
   assertMessageTextSafe("content", content);
   return content;
-}
-
-function formatSessionDateTime(value) {
-  if (!value) {
-    return "时间待定";
-  }
-  if (value instanceof Date) {
-    return value.toISOString().slice(0, 16).replace("T", " ");
-  }
-  return String(value).slice(0, 16);
-}
-
-function defaultPinnedMessageForSession(session) {
-  return `置顶：${session.script_name_snapshot} ${formatSessionDateTime(
-    session.start_at
-  )}，${session.store_name_snapshot}集合。`;
 }
 
 function pinnedMessageContent(value, session) {
