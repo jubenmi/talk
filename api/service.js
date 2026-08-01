@@ -229,6 +229,12 @@ export async function ensureDefaultPinnedMessage(
   session,
   pinnedMessageText
 ) {
+  if (
+    session?.session_purpose === "historical_record" &&
+    !String(pinnedMessageText ?? "").trim()
+  ) {
+    return null;
+  }
   const room = await ensureSessionChatRoom(connection, session.id);
   return upsertPinnedMessage(
     connection,
