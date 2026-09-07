@@ -159,12 +159,12 @@ async function listRoomMessages(connection, roomId, options = {}) {
       WHERE message.room_id = ?
         AND message.status = 'active'
         AND message.message_type IN (?, ?, ?)
-      ORDER BY message.created_at ASC, message.id ASC
+      ORDER BY message.created_at DESC, message.id DESC
       LIMIT 100
     `,
     [roomId, messageTypes[0], messageTypes[1], messageTypes[2] || messageTypes[1]]
   );
-  return rows.map(messageRow);
+  return rows.reverse().map(messageRow);
 }
 
 async function getRoomPinnedMessage(connection, room) {
